@@ -41,10 +41,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned Packer
+        env:
+          PACKER_VERSION: 1.16.2
         run: |
-          curl -fsSL -o /tmp/packer.zip https://releases.hashicorp.com/packer/1.16.2/packer_1.16.2_linux_amd64.zip
-          unzip -oq /tmp/packer.zip -d /usr/local/bin
-          packer version
+          curl -fsSL -o /tmp/packer.zip \
+            "https://releases.hashicorp.com/packer/${PACKER_VERSION}/packer_${PACKER_VERSION}_linux_amd64.zip"
+          unzip -oq /tmp/packer.zip -d "$RUNNER_TEMP/packer"
+          echo "$RUNNER_TEMP/packer" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/packer/packer" version
       - name: Validate the Windows skeletons
         working-directory: packer
         run: |
