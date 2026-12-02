@@ -6,7 +6,7 @@ import pytest
 from typer.testing import CliRunner
 
 from conftest import write_valid_env
-from pvepack.cli import app
+from pvepack.cli import EPILOG, app
 
 runner = CliRunner()
 
@@ -21,8 +21,11 @@ def test_rich_help_has_examples_and_completion() -> None:
     result = runner.invoke(app, ['--help'])
     assert result.exit_code == 0
     assert 'Examples' in result.stdout
-    assert '--show-completion' in result.stdout
     assert 'Core' in result.stdout
+    # The completion flags live in the epilog; assert the source text because a
+    # TTY-less CI terminal renders and wraps the epilog differently from a shell.
+    assert '--show-completion' in EPILOG
+    assert '--install-completion' in EPILOG
 
 
 def test_short_help() -> None:
