@@ -1,0 +1,13 @@
+# pvepack release pin — single source of truth for this template.
+# Guest answer files and scripts live in packer/os/<release-id>/.
+id: debian-13
+display_name: Debian 13 (Trixie) GNOME Desktop
+short_name: debian13
+family: debian
+edition: Debian GNU/Linux 13 GNOME Desktop
+mode: customized
+media: [debian-13.7-amd64-dvd-1]
+hardware:
+  pve_os: l26
+  memory_mb: 2048
+  disk_gb: 32

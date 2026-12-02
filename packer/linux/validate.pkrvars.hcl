@@ -1,0 +1,18 @@
+# Validate-only values. Not a real build configuration and contains no secrets.
+proxmox_url              = "https://127.0.0.1:8006/api2/json"
+proxmox_username         = "pvepack@pve!build"
+proxmox_password         = ""
+proxmox_token_secret     = "validate-only"
+proxmox_node             = "pve"
+vm_id                    = 999999
+vm_name                  = "linux-validate-only"
+iso_storage              = "local"
+vm_storage               = "local-lvm"
+iso_file                 = "local:iso/validate-only.iso"
+iso_checksum             = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+ssh_username             = "pvepack-validate"
+ssh_password             = "validate-only"
+bridge                   = "vmbr0"
+vlan_tag                 = ""
+http_interface           = "vmbr0"
+answer_dir               = "../os/debian-13"

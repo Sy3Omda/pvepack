@@ -1,0 +1,12 @@
+# Extend the built-in rule set: a repo-local config replaces the defaults
+# unless this is present, which would leave the CI secret scan with no rules.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures, documentation examples and validate-only var-files hold dummy values."
+paths = [
+  '''tests/.*''',
+  '''config/pvepack\.env\.example''',
+  '''packer/.*validate[^/]*\.pkrvars\.hcl''',
+]

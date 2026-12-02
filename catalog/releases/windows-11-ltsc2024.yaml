@@ -1,0 +1,17 @@
+# pvepack release pin — single source of truth for this template.
+# Guest answer files and scripts live in packer/os/<release-id>/.
+id: windows-11-ltsc2024
+display_name: Windows 11 Enterprise LTSC 2024
+short_name: win11-ltsc2024
+family: windows-11
+edition: Windows 11 Enterprise LTSC 2024
+mode: customized
+media: [win11-ltsc2024-eval-en-us]
+profiles: [standard, lightweight]
+hardware:
+  pve_os: win11
+  memory_mb: 6144
+  cores: 2
+  disk_gb: 64
+  firmware: {secure_boot: true}
+  tpm: {enabled: true}

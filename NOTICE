@@ -1,0 +1,42 @@
+# NOTICE
+
+pvepack is MIT-licensed original software.
+
+## AI assistance
+
+This repository was generated with AI assistance and is maintained and reviewed
+by human operators. Review the code, configuration, credentials and automation
+before production use.
+
+## Upstream projects studied (design reference only, no code copied)
+
+| Project | URL | Commit studied | License | Use |
+|---|---|---|---|---|
+| GOAD (packer/proxmox and shell/Python bootstrap pattern) | https://github.com/Orange-Cyberdefense/GOAD/tree/main/packer/proxmox | 74af01eb9916e524557b3e73f390cb670f403ea1 | GPL-3.0 | reference for Proxmox/Packer/cloudbase-init flow; no files copied |
+| MoxPack | https://github.com/Orange-Cyberdefense/moxpack | 3516759d27b901db6bba2f2c45b9d734269eb14f | GPL-3.0 | reference for CLI structure, Windows templates, autounattend/sysprep; no files copied |
+| Pumba98/proxmox-packer-templates | https://github.com/Pumba98/proxmox-packer-templates | 03760a4e473931c71ef94673cd7e8dc5e4551ec7 | MIT | reference for config/generic Packer split, WU/autounattend patterns, Terraform clone-validation idea; patterns reimplemented with attribution |
+| UnattendedWinstall | https://github.com/memstechtips/UnattendedWinstall | 3414845e1a99716b3aa0cfc0f01ad5bf9c413899 | MIT | reference for answer-file OOBE structure and update guardrails; no file copied |
+
+Design ideas from these projects are credited here; no source files were copied, and the
+reimplemented patterns (generic Packer split, answer-file layout, update guardrails) are
+credited to their upstream projects in this NOTICE.
+
+## Third-party software downloaded at build time (not redistributed)
+
+| Component | Source | License |
+|---|---|---|
+| HashiCorp Packer | https://developer.hashicorp.com/packer | BUSL-1.1 (Packer binary) |
+| packer-plugin-proxmox | https://github.com/hashicorp/packer-plugin-proxmox | MPL-2.0 |
+| virtio-win drivers/ISO | https://github.com/virtio-win/kvm-guest-drivers-windows (builds hosted at fedorapeople.org) | BSD-3-Clause (drivers), various (packages) |
+| cloudbase-init | https://cloudbase.it/cloudbase-init/ | Apache-2.0 |
+| Microsoft Windows media | Evaluation Center / VLSC | Microsoft license; not redistributable |
+| Debian GNU/Linux media and packages | https://www.debian.org / deb.debian.org | DFSG-free; individual package licences |
+
+Nothing in this list is committed to this repository; only the vendor version, filename and
+stable download URL are tracked in `catalog/`, and the media is fetched at build time from the
+official host. Integrity is HTTPS-to-that-host plus PVE's own storage; no checksum is pinned.
+
+## Microsoft
+
+Windows, Windows Update, Sysprep and related marks are trademarks of Microsoft Corporation. This project is not affiliated with or endorsed by Microsoft.
+

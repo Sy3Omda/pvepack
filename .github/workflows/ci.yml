@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan
+        env:
+          GITLEAKS_VERSION: 8.28.0
+        run: |
+          curl -fsSL -o /tmp/gitleaks.tgz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks git --no-banner --redact
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install
+        run: python -m pip install -e '.[dev]'
+      - name: Lint
+        run: ruff check src tests
+      - name: Type check
+        run: mypy
+      - name: Unit tests
+        run: pytest -q
+
+  packer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Packer
+        run: |
+          curl -fsSL -o /tmp/packer.zip https://releases.hashicorp.com/packer/1.16.2/packer_1.16.2_linux_amd64.zip
+          unzip -oq /tmp/packer.zip -d /usr/local/bin
+          packer version
+      - name: Validate the Windows skeletons
+        working-directory: packer
+        run: |
+          packer init .
+          packer validate -var-file=validate.pkrvars.hcl .
+          packer validate -var-file=validate-server.pkrvars.hcl .
+      - name: Validate the Linux skeleton
+        working-directory: packer/linux
+        run: |
+          packer init .
+          packer validate -var-file=validate.pkrvars.hcl .

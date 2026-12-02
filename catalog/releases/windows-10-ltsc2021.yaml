@@ -1,0 +1,15 @@
+# pvepack release pin — single source of truth for this template.
+# Guest answer files and scripts live in packer/os/<release-id>/.
+id: windows-10-ltsc2021
+display_name: Windows 10 Enterprise LTSC 2021
+short_name: win10-ltsc2021
+family: windows-10
+edition: Windows 10 Enterprise LTSC 2021
+mode: customized
+media: [win10-ltsc2021-eval-en-us]
+profiles: [standard, lightweight]
+hardware:
+  pve_os: win10
+  memory_mb: 4096
+  cores: 4
+  disk_gb: 60

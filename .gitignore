@@ -1,0 +1,58 @@
+# ---------------------------------------------------------------------------
+# pvepack .gitignore
+# Only build inputs and source are tracked. Generated/local artifacts below.
+# ---------------------------------------------------------------------------
+
+# --- Python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+.venv/
+.bootstrap/
+.coverage
+.coverage.*
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.tox/
+.nox/
+
+# --- Packer ----------------------------------------------------------------
+# Real build var-files carry the per-build password. Only validate-only files
+# are tracked (they contain no secrets).
+*.pkrvars.hcl
+!packer/validate.pkrvars.hcl
+!packer/validate-server.pkrvars.hcl
+!packer/linux/validate.pkrvars.hcl
+/packer_cache/
+
+# --- Media and build artifacts ---------------------------------------------
+/iso/
+*.iso
+*.iso.part
+*.part
+*.vhdx
+*.qcow2
+
+# --- Local runtime state ---------------------------------------------------
+/state/
+/.tools/
+/.pvepack/
+/logs/
+*.log
+/artifacts/
+
+# --- Secrets / deployment config -------------------------------------------
+.env
+.env.*
+config/pvepack.env
+secrets/
+
+# --- Editor / OS -----------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

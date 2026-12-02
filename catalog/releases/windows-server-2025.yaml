@@ -1,0 +1,15 @@
+# pvepack release pin — single source of truth for this template.
+# Guest answer files and scripts live in packer/os/<release-id>/.
+id: windows-server-2025
+display_name: Windows Server 2025
+short_name: server2025
+family: windows-server
+edition: Windows Server 2025 Standard
+mode: installation_only
+media: [win-server-2025-eval-en-us]
+hardware:
+  pve_os: win11
+  memory_mb: 4096
+  cores: 2
+  disk_gb: 64
+  image_index: 2

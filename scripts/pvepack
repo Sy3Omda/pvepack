@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# pvepack launcher (GOAD-style bootstrap without the lab framework).
+#
+# First run creates a runtime environment in ${PVEPACK_HOME:-<checkout>/.pvepack}
+# (inside the checkout, gitignored), installs this checkout, ensures the pinned
+# Packer, and then execs the normal pvepack entrypoint. Subsequent runs reuse
+# the environment and reinstall only when the source stamp changes.
+#
+# Files:
+#   ./.pvepack/venv                 Python environment (disposable)
+#   ./.pvepack/bootstrap            local virtualenv fallback (disposable)
+#   ./.pvepack/tools/packer         pinned Packer (disposable)
+#   ./.pvepack/pvepack.env          deployment configuration (0600)
+#
+# Environment:
+#   PVEPACK_HOME          runtime directory (default: <checkout>/.pvepack)
+#   PVEPACK_PYTHON        Python interpreter (default: python3)
+#   PVEPACK_VENV          override the venv path
+#   PVEPACK_ENV_FILE      override the config file path
+#   PVEPACK_SKIP_PACKER=1 do not download/check Packer
+#   PVEPACK_NO_BOOTSTRAP=1 fail if the environment is missing
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PVEPACK_HOME="${PVEPACK_HOME:-$ROOT/.pvepack}"
+VENV="${PVEPACK_VENV:-$PVEPACK_HOME/venv}"
+BOOTSTRAP="${PVEPACK_HOME}/bootstrap"
+PACKER_DIR="${PVEPACK_PACKER_DIR:-$PVEPACK_HOME/tools}"
+PYTHON="${PVEPACK_PYTHON:-python3}"
+PY_MIN_MAJOR=3
+PY_MIN_MINOR=11
+PACKER_VERSION="${PVEPACK_PACKER_VERSION:-1.16.2}"
+
+# Configuration: an explicit variable wins; a legacy ./.env is honored; the
+# canonical location is the runtime home. `pvepack setup` writes to this path.
+if [[ -z "${PVEPACK_ENV_FILE:-}" ]]; then
+    if [[ -f "$PWD/.env" ]]; then
+        export PVEPACK_ENV_FILE="$PWD/.env"
+    else
+        export PVEPACK_ENV_FILE="$PVEPACK_HOME/pvepack.env"
+    fi
+fi
+export PVEPACK_HOME
+# Data lookups (catalog/, packer/, assets) are anchored to the checkout, so
+# pvepack works from any working directory (cron, ssh one-liners, the console).
+export PVEPACK_ROOT="$ROOT"
+
+mkdir -p "$PVEPACK_HOME"
+if [[ ! -d "$PVEPACK_HOME" ]]; then
+    echo "pvepack: cannot create runtime directory $PVEPACK_HOME" >&2
+    exit 2
+fi
+
+if ! command -v "$PYTHON" >/dev/null 2>&1; then
+    echo "pvepack: $PYTHON not found; install Python ${PY_MIN_MAJOR}.${PY_MIN_MINOR}+" >&2
+    exit 2
+fi
+
+version="$("$PYTHON" - <<'PY'
+import sys
+print(f"{sys.version_info.major}.{sys.version_info.minor}")
+PY
+)"
+major="${version%%.*}"
+minor="${version##*.}"
+if (( major < PY_MIN_MAJOR || (major == PY_MIN_MAJOR && minor < PY_MIN_MINOR) )); then
+    echo "pvepack: Python ${version} is too old; need ${PY_MIN_MAJOR}.${PY_MIN_MINOR}+" >&2
+    exit 2
+fi
+
+ensure_packer() {
+    if [[ "${PVEPACK_SKIP_PACKER:-0}" == "1" ]]; then
+        return 0
+    fi
+    local current=''
+    if [[ -x "$PACKER_DIR/packer" ]]; then
+        current="$("$PACKER_DIR/packer" version 2>/dev/null || true)"
+        if [[ "$current" == *"v$PACKER_VERSION"* ]]; then
+            export PATH="$PACKER_DIR:$PATH"
+            export PACKER_PLUGIN_PATH="$PACKER_DIR/packer-plugins"
+            return 0
+        fi
+    fi
+    if command -v packer >/dev/null 2>&1; then
+        current="$(packer version 2>/dev/null || true)"
+        if [[ "$current" == *"v$PACKER_VERSION"* ]]; then
+            return 0
+        fi
+    fi
+    local arch
+    case "$(uname -m)" in
+        x86_64|amd64) arch='amd64' ;;
+        aarch64|arm64) arch='arm64' ;;
+        *) echo "pvepack: unsupported architecture for Packer: $(uname -m)" >&2; return 0 ;;
+    esac
+    mkdir -p "$PACKER_DIR"
+    local zip="$PACKER_DIR/packer.zip"
+    local sums="$PACKER_DIR/SHA256SUMS"
+    local base="https://releases.hashicorp.com/packer/$PACKER_VERSION"
+    echo "pvepack: installing pinned Packer v$PACKER_VERSION into $PACKER_DIR" >&2
+    if ! curl -fsSL --retry 3 -o "$zip" "$base/packer_${PACKER_VERSION}_linux_${arch}.zip"; then
+        echo "pvepack: could not download Packer v$PACKER_VERSION; install it in $PACKER_DIR or on PATH" >&2
+        return 0
+    fi
+    if curl -fsSL --retry 3 -o "$sums" "$base/packer_${PACKER_VERSION}_SHA256SUMS"; then
+        local expected actual
+        expected="$(grep "packer_${PACKER_VERSION}_linux_${arch}.zip" "$sums" | awk '{print $1}' || true)"
+        actual="$(sha256sum "$zip" | awk '{print $1}')"
+        if [[ -z "$expected" || "$expected" != "$actual" ]]; then
+            echo "pvepack: Packer download checksum mismatch; refusing to use it" >&2
+            rm -f "$zip" "$sums"
+            return 0
+        fi
+    fi
+    if command -v unzip >/dev/null 2>&1; then
+        unzip -oq "$zip" -d "$PACKER_DIR"
+    else
+        python3 -m zipfile -e "$zip" "$PACKER_DIR"
+    fi
+    chmod +x "$PACKER_DIR/packer"
+    rm -f "$zip" "$sums"
+    export PATH="$PACKER_DIR:$PATH"
+    export PACKER_PLUGIN_PATH="$PACKER_DIR/packer-plugins"
+}
+
+source_stamp() {
+    (
+        cd "$ROOT"
+        {
+            git rev-parse HEAD 2>/dev/null || echo 'no-git'
+            find src -type f -name '*.py' -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum
+            sha256sum pyproject.toml 2>/dev/null
+        } | sha256sum | awk '{print $1}'
+    )
+}
+
+ensure_python_env() {
+    local stamp_file="$PVEPACK_HOME/source.stamp"
+    local stamp
+    stamp="$(source_stamp)"
+    if [[ -x "$VENV/bin/pvepack" && -f "$stamp_file" && "$(cat "$stamp_file")" == "$stamp" ]]; then
+        return 0
+    fi
+    if [[ ! -x "$VENV/bin/python" ]]; then
+        if [[ "${PVEPACK_NO_BOOTSTRAP:-0}" == "1" ]]; then
+            echo "pvepack: $VENV is not bootstrapped and PVEPACK_NO_BOOTSTRAP=1" >&2
+            exit 2
+        fi
+        echo "pvepack: creating runtime environment in $VENV" >&2
+        if ! "$PYTHON" -m venv "$VENV" >/dev/null 2>&1; then
+            # Debian often ships Python without ensurepip. Keep the fallback in
+            # the runtime directory, never in the checkout.
+            echo "pvepack: python3-venv unavailable; using local virtualenv fallback" >&2
+            rm -rf "$BOOTSTRAP"
+            "$PYTHON" -m pip install --quiet --target "$BOOTSTRAP" virtualenv
+            PYTHONPATH="$BOOTSTRAP" "$PYTHON" -m virtualenv -q "$VENV"
+        fi
+        "$VENV/bin/python" -m pip install --quiet --upgrade pip
+    fi
+    if [[ ! -x "$VENV/bin/python" ]]; then
+        echo "pvepack: failed to create $VENV" >&2
+        exit 2
+    fi
+    echo "pvepack: installing this checkout into $VENV" >&2
+    "$VENV/bin/python" -m pip install --quiet "$ROOT"
+    printf '%s\n' "$stamp" > "$stamp_file"
+}
+
+ensure_packer
+ensure_python_env
+
+exec "$VENV/bin/pvepack" "$@"

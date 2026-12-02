@@ -1,0 +1,9 @@
+# pvepack media pin — Debian 13 (Trixie) DVD-1 installer (GNOME desktop tasks).
+# Pinned to the archived point release, not `current/`: `current/` follows the
+# newest point release and would 404 as soon as 13.8 ships. The download host
+# must match the URL host (no cross-host redirects), so the archived copy is
+# taken from a mirror that serves the file directly.
+id: debian-13.7-amd64-dvd-1
+release: debian-13
+file_name: debian-13.7.0-amd64-DVD-1.iso
+url: https://gemmei.ftp.acc.umu.se/mirror/cdimage/archive/13.7.0/amd64/iso-dvd/debian-13.7.0-amd64-DVD-1.iso
