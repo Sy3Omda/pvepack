@@ -1,6 +1,7 @@
 # cloudbase-init guest configuration service (Cloudbase Solutions).
-# Update version/file_name/url when the vendor ships a new MSI.
-# Keep the versioned file: the Stable alias still resolves to an older 1.1.8.
-version: "1.1.9"
+# The Stable alias always resolves to the current release (1.1.8 today), so the
+# version below is not a pinned number. Pin the versioned MSI URL and set a real
+# version here if you need a reproducible image.
+version: "stable"
 file_name: CloudbaseInitSetup_Stable_x64.msi
 url: https://www.cloudbase.it/downloads/CloudbaseInitSetup_Stable_x64.msi
