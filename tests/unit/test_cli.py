@@ -164,3 +164,77 @@ def test_dry_run_writes_no_secret_var_file(tmp_path: Path, monkeypatch) -> None:
     result = runner.invoke(app, ['build', 'windows-11-ltsc2024', '--dry-run'])
     assert result.exit_code == 0, result.stdout
     assert 'no var-file written' in result.stdout
+
+
+def _fake_plan(tmp_path):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        release=SimpleNamespace(id='windows-server-2016', is_linux=False),
+        profile='none',
+        checks=[],
+        rendered=[],
+        run_dir=tmp_path / 'run',
+        vmid=9104,
+        vm_name='server2016',
+        iso_file='local:iso/w.iso',
+        values={},
+        failed=False,
+    )
+
+
+def _prepare_build(monkeypatch, tmp_path, plan):
+    from types import SimpleNamespace
+
+    from pvepack import cli as cli_module
+
+    monkeypatch.setattr(cli_module, 'load_settings', lambda: SimpleNamespace(settings=object()))
+    monkeypatch.setattr(cli_module, 'plan_build', lambda *a, **k: plan)
+    monkeypatch.setattr(cli_module, 'write_plan', lambda plan: tmp_path / 'plan.json')
+    monkeypatch.setattr(cli_module, 'write_var_file', lambda *a, **k: tmp_path / 'vars.hcl')
+    return cli_module
+
+
+def test_recovered_seal_does_not_echo_packer_errors(monkeypatch, tmp_path) -> None:
+    from types import SimpleNamespace
+
+    plan = _fake_plan(tmp_path)
+    cli_module = _prepare_build(monkeypatch, tmp_path, plan)
+
+    def fake_run(plan, settings, *, on_line, on_event, packer_dir):
+        on_line('[1] ==> proxmox-iso.windows: Typing the boot command')
+        on_line('[2] ==> proxmox-iso.windows: unknown error Post "https://x:5986/wsman": no route to host')
+        on_line('[3] ==> proxmox-iso.windows: aborted: skipping cleanup of step "StepConnect"')
+        on_event('seal started: the guest removes WinRM ...')
+        return SimpleNamespace(
+            log_path=tmp_path / 'packer.log',
+            seal_recovered=True,
+            template_verified=True,
+            template_detail='VM 9104 is a template (server2016)',
+            profile_report=None,
+        )
+
+    monkeypatch.setattr(cli_module, 'run_live_build', fake_run)
+    result = runner.invoke(app, ['build', 'windows-server-2016', '--yes'])
+    assert result.exit_code == 0, result.stdout
+    assert 'Typing the boot command' in result.stdout
+    assert 'no route to host' not in result.stdout
+    assert 'aborted: skipping' not in result.stdout
+    assert 'seal started' in result.stdout
+    assert 'template created' in result.stdout
+
+
+def test_failed_build_echoes_packer_errors(monkeypatch, tmp_path) -> None:
+    from pvepack.errors import BuildError
+
+    plan = _fake_plan(tmp_path)
+    cli_module = _prepare_build(monkeypatch, tmp_path, plan)
+
+    def fake_run(plan, settings, *, on_line, on_event, packer_dir):
+        on_line('[1] ==> proxmox-iso.windows: unknown error Post "https://x:5986/wsman": no route to host')
+        raise BuildError('packer build failed (exit 1)')
+
+    monkeypatch.setattr(cli_module, 'run_live_build', fake_run)
+    result = runner.invoke(app, ['build', 'windows-server-2016', '--yes'])
+    assert result.exit_code == 5
+    assert 'no route to host' in ' '.join(result.stdout.split())

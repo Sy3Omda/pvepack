@@ -11,6 +11,8 @@ def test_catalog_loads_all_releases() -> None:
         'debian-13',
         'windows-10-ltsc2021',
         'windows-11-ltsc2024',
+        'windows-server-2016',
+        'windows-server-2019',
         'windows-server-2025',
     }
     server = next(release for release in releases if release.id == 'windows-server-2025')

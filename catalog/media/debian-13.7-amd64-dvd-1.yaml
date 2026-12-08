@@ -5,5 +5,5 @@
 # taken from a mirror that serves the file directly.
 id: debian-13.7-amd64-dvd-1
 release: debian-13
-file_name: debian-13.7.0-amd64-DVD-1.iso
+file_name: DEBIAN-13.7.0-AMD64-DVD-1.ISO
 url: https://gemmei.ftp.acc.umu.se/mirror/cdimage/archive/13.7.0/amd64/iso-dvd/debian-13.7.0-amd64-DVD-1.iso

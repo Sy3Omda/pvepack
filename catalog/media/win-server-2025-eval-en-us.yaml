@@ -2,6 +2,6 @@
 # Update file_name/url when Microsoft publishes a new build.
 id: win-server-2025-eval-en-us
 release: windows-server-2025
-file_name: 26100.1742.240906-0331.ge_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso
+file_name: WINDOWS_SERVER_2025_26100.1742_EVAL_X64.ISO
 url: https://software-static.download.prss.microsoft.com/dbazure/888969d5-f34g-4e03-ac9d-1f9786c66749/26100.1742.240906-0331.ge_release_svc_refresh_SERVER_EVAL_x64FRE_en-us.iso
 evaluation_only: true

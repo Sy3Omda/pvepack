@@ -481,3 +481,61 @@ def test_replaced_template_is_destroyed_after_verification(tmp_path: Path) -> No
 
     runner_module._destroy_template(_settings(tmp_path), 9105, lambda s: Client())
     assert ('DELETE', 'nodes/pve/qemu/9105') in calls
+
+
+def test_seal_progress_is_reported_to_the_operator(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = _plan(tmp_path)
+    monkeypatch.setattr(
+        runner_module, 'write_var_file', lambda plan, settings: plan.run_dir / 'vars.hcl'
+    )
+    monkeypatch.setattr(runner_module, 'find_packer', lambda: '/bin/packer')
+    monkeypatch.setattr(runner_module, '_wait_vm_stopped', lambda *a, **k: True)
+
+    def fake_runner(argv, cwd, log_path, timeout):
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text(
+            'Provisioning with powershell script: seal-sysprep.ps1\n', encoding='utf-8'
+        )
+        return 1
+
+    events: list[str] = []
+    runner_module.run_live_build(
+        plan,
+        _settings(tmp_path),
+        runner=fake_runner,
+        client_factory=lambda s: TemplateClient(template=1),
+        on_event=events.append,
+    )
+    assert any('seal started' in event for event in events)
+    assert any('powered off after sysprep' in event for event in events)
+    assert any('converting VM 9100' in event for event in events)
+
+
+def test_linux_shutdown_progress_uses_linux_wording(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = _plan(tmp_path)
+    plan.release.is_linux = True
+    monkeypatch.setattr(
+        runner_module, 'write_var_file', lambda plan, settings: plan.run_dir / 'vars.hcl'
+    )
+    monkeypatch.setattr(runner_module, 'find_packer', lambda: '/bin/packer')
+    monkeypatch.setattr(runner_module, '_wait_vm_stopped', lambda *a, **k: True)
+
+    def fake_runner(argv, cwd, log_path, timeout):
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text('Provisioning with shell script: shutdown.sh\n', encoding='utf-8')
+        return 1
+
+    events: list[str] = []
+    runner_module.run_live_build(
+        plan,
+        _settings(tmp_path),
+        runner=fake_runner,
+        client_factory=lambda s: TemplateClient(template=1),
+        on_event=events.append,
+    )
+    assert any('shutdown started' in event for event in events)
+    assert not any('WinRM' in event or 'sysprep' in event for event in events)

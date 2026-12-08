@@ -74,6 +74,8 @@ try {
     exit 2
 }
 
+Write-Log 'Output ends here: WinRM and the build account are removed next, then sysprep /generalize (2-4 min) and power off; the disconnect is expected.'
+
 # Remove the build-only remote access surface.  Packer needs WinRM during the
 # build, so the bootstrap creates an HTTPS/HTTP listener, firewall rules and a
 # self-signed certificate; a clone must not inherit them.  Stop the service

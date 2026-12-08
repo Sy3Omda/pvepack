@@ -1,0 +1,7 @@
+# pvepack media pin — Windows Server 2016 evaluation media.
+# Update file_name/url when Microsoft publishes a new build.
+id: win-server-2016-eval-en-us
+release: windows-server-2016
+file_name: WINDOWS_SERVER_2016_DATACENTER_EVAL_EN-US_14393_REFRESH.ISO
+url: https://software-download.microsoft.com/download/pr/Windows_Server_2016_Datacenter_EVAL_en-us_14393_refresh.ISO
+evaluation_only: true

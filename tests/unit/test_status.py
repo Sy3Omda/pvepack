@@ -17,7 +17,9 @@ def test_collect_status_is_local_and_secret_free(valid_env: Path) -> None:
     values = {row.field: row.value for row in rows}
     assert values['version']
     assert values['proxmox'] == 'https://pve.test:8006/api2/json (pve)'
-    assert values['media present'].endswith('/4')
+    from pvepack.media.loader import load_media
+
+    assert values['media present'].endswith(f"/{len(load_media())}")
     assert 'test-token-value' not in json.dumps(values)
     assert 'test-winrm-value' not in json.dumps(values)
 

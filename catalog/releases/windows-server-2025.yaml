@@ -2,7 +2,7 @@
 # Guest answer files and scripts live in packer/os/<release-id>/.
 id: windows-server-2025
 display_name: Windows Server 2025
-short_name: server2025
+short_name: Windows-Server-2025
 family: windows-server
 edition: Windows Server 2025 Standard
 mode: installation_only

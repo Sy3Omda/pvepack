@@ -4,5 +4,5 @@
 # defect on WS2025). The ISO contains w11/amd64 drivers, virtio-win-gt-x64.msi
 # and guest-agent/qemu-ga-x86_64.msi.
 version: "0.1.302"
-file_name: virtio-win-0.1.302.iso
-url: https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.302-1/virtio-win-0.1.302.iso
+file_name: VIRTIO-WIN.ISO
+url: https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/latest-virtio/virtio-win.iso

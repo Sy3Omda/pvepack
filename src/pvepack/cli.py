@@ -349,19 +349,42 @@ def build(
         raise typer.Exit(1)
     console.print(f'starting packer build for VM {plan.vmid}; log: {plan.run_dir / "packer.log"}')
 
+    # Packer prints the expected seal disconnect as "unknown error ... no route
+    # to host" plus a "Build ... errored" summary. Those lines are kept in the
+    # log file and only echoed when the run is not a recovered seal, so a normal
+    # build no longer looks failed.
+    deferred: list[str] = []
+
     def _packer_line(line: str) -> None:
-        # Keep the terminal readable: phase lines and errors only.
-        if PROGRESS_ENABLED and ('==>' in line or 'error' in line.lower()):
+        if not PROGRESS_ENABLED:
+            return
+        if 'aborted: skipping cleanup of step' in line:
+            return
+        lowered = line.lower()
+        if 'error' in lowered or 'failed' in lowered or 'aborting' in lowered:
+            deferred.append(line)
+            return
+        if '==>' in line:
             console.print(line, highlight=False)
+
+    def _packer_event(message: str) -> None:
+        console.print(f'[cyan]pvepack:[/cyan] {message}')
 
     packer_dir = repo_root() / 'packer' / 'linux' if plan.release.is_linux else None
     try:
         outcome = run_live_build(
-            plan, loaded.settings, on_line=_packer_line, packer_dir=packer_dir
+            plan,
+            loaded.settings,
+            on_line=_packer_line,
+            on_event=_packer_event,
+            packer_dir=packer_dir,
         )
     except PvepackError as error:
+        _flush_deferred(console, deferred)
         _die(error)
         return
+    if not (outcome.seal_recovered and outcome.template_verified):
+        _flush_deferred(console, deferred)
     console.print(f'packer log: {outcome.log_path}')
     if outcome.profile_report:
         _print_profile_summary(console, outcome.profile_report)
@@ -376,6 +399,12 @@ def build(
     else:
         console.print(f'[yellow]template not verified:[/yellow] {outcome.template_detail}')
         raise typer.Exit(3)
+
+
+def _flush_deferred(console: Console, lines: list[str]) -> None:
+    """Echo Packer error lines that were held back during the build."""
+    for line in lines:
+        console.print(line, highlight=False)
 
 
 def _print_profile_summary(console: Console, report: dict[str, Any]) -> None:

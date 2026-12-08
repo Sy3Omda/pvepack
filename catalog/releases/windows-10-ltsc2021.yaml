@@ -2,7 +2,7 @@
 # Guest answer files and scripts live in packer/os/<release-id>/.
 id: windows-10-ltsc2021
 display_name: Windows 10 Enterprise LTSC 2021
-short_name: win10-ltsc2021
+short_name: Win10-LTSC2021
 family: windows-10
 edition: Windows 10 Enterprise LTSC 2021
 mode: customized

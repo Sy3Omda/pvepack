@@ -135,6 +135,7 @@ def _cleanup_failed_vm(
 
 
 LineSink = Callable[[str], None]
+EventSink = Callable[[str], None]
 
 
 @dataclass
@@ -453,6 +454,7 @@ def run_live_build(
     runner: PackerRunner | None = None,
     client_factory: ClientFactory | None = None,
     on_line: LineSink | None = None,
+    on_event: EventSink | None = None,
 ) -> BuildOutcome:
     """Render inputs are already on disk; invoke Packer and verify the template."""
     if plan.failed:
@@ -516,10 +518,28 @@ def run_live_build(
             # The seal removes the build account (Packer's WinRM user), so its
             # progress after that point never reaches the log. The elevated task
             # keeps running; if the VM stopped, sysprep completed its shutdown.
+            if on_event is not None:
+                if plan.release.is_linux:
+                    on_event(
+                        'shutdown started: the guest removes the build account and powers off; '
+                        'waiting for it to stop (up to 10 minutes)'
+                    )
+                else:
+                    on_event(
+                        'seal started: the guest removes WinRM and its build account, then runs '
+                        'sysprep; waiting for it to power off (up to 10 minutes)'
+                    )
             sealed = _wait_vm_stopped(settings, plan.vmid, client_factory=client_factory)
+            if on_event is not None:
+                if sealed:
+                    on_event('guest powered off' if plan.release.is_linux else 'guest powered off after sysprep')
+                else:
+                    on_event('guest did not power off within 10 minutes; leaving it for inspection')
         recovered = sealed and returncode != 0
         verified, detail = False, 'build did not finish; template not verified'
         if returncode == 0 or sealed:
+            if on_event is not None:
+                on_event(f'converting VM {plan.vmid} to a template')
             verified, detail = finalize_template(
                 settings,
                 plan.vmid,

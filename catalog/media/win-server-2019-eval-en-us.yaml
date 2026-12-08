@@ -1,0 +1,7 @@
+# pvepack media pin — Windows Server 2016 evaluation media.
+# Update file_name/url when Microsoft publishes a new build.
+id: win-server-2019-eval-en-us
+release: windows-server-2019
+file_name: WINDOWS_SERVER_2019_17763.737_EVAL_X64.ISO
+url: https://software-download.microsoft.com/download/pr/17763.737.190906-2324.rs5_release_svc_refresh_SERVER_EVAL_x64FRE_en-us_1.iso
+evaluation_only: true

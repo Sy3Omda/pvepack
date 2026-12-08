@@ -2,7 +2,7 @@
 # Guest answer files and scripts live in packer/os/<release-id>/.
 id: debian-13
 display_name: Debian 13 (Trixie) GNOME Desktop
-short_name: debian13
+short_name: Debian13
 family: debian
 edition: Debian GNU/Linux 13 GNOME Desktop
 mode: customized

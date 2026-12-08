@@ -264,10 +264,15 @@ def test_vm_name_is_short_os_and_profile() -> None:
     releases = {
         release.id: release for release in load_releases(REPO_ROOT / 'catalog' / 'releases')
     }
-    assert plan_module._vm_name(releases['windows-10-ltsc2021'], 'standard') == 'win10-ltsc2021-standard'
-    assert plan_module._vm_name(releases['windows-11-ltsc2024'], 'lightweight') == 'win11-ltsc2024-lightweight'
-    assert plan_module._vm_name(releases['windows-server-2025'], 'none') == 'server2025'
-    assert plan_module._vm_name(releases['debian-13'], 'none') == 'debian13'
+    # The short_name is data: assert the naming rule, not a specific name.
+    ten = releases['windows-10-ltsc2021']
+    assert plan_module._vm_name(ten, 'standard') == f'{ten.short_name}-standard'
+    eleven = releases['windows-11-ltsc2024']
+    assert plan_module._vm_name(eleven, 'lightweight') == f'{eleven.short_name}-lightweight'
+    server = releases['windows-server-2025']
+    assert plan_module._vm_name(server, 'none') == server.short_name
+    debian = releases['debian-13']
+    assert plan_module._vm_name(debian, 'none') == debian.short_name
 
 
 def test_var_file_carries_auth_mode_and_vlan(
@@ -387,9 +392,10 @@ class ExistingTemplateClient(FakeClient):
     """A client that already has a template named like this build's output."""
 
     def cluster_resources(self):
+        name = f"{_release().short_name}-standard"
         return [
             {'vmid': 100, 'type': 'qemu'},
-            {'vmid': 9105, 'type': 'qemu', 'template': 1, 'name': 'win11-ltsc2024-standard'},
+            {'vmid': 9105, 'type': 'qemu', 'template': 1, 'name': name},
         ]
 
 

@@ -36,11 +36,13 @@
 | Windows 11 Enterprise LTSC 2024 | customized · `standard`/`lightweight` | TPM 2.0 + Secure Boot | `configdrive2` → Administrator |
 | Windows 10 Enterprise LTSC 2021 | customized · `standard`/`lightweight` | — | `configdrive2` → Administrator |
 | Windows Server 2025 | installation-only | Standard (Desktop Experience) | none (OOBE) |
+| Windows Server 2019 | installation-only | Standard (Desktop Experience) | none (OOBE) |
+| Windows Server 2016 | installation-only | Standard (Desktop Experience) | none (OOBE) |
 | Debian 13 (Trixie, GNOME) | customized | UEFI, no TPM | `nocloud` → user/password |
 
-The template name is `<short_name>[-<profile>]`, so templates appear as
-`win10-ltsc2021-lightweight`, `win11-ltsc2024-standard`, `server2025` and
-`debian13`.
+The template name is `<short_name>[-<profile>]`, set per release in the catalog
+(e.g. `Win10-LTSC2021-lightweight`, `Win11-LTSC2024-standard`,
+`Windows-Server-2025`, `Debian13`).
 
 ## How a build runs
 
@@ -84,6 +86,8 @@ cd /root/pvepack
 
 ./pvepack media download win10-ltsc2021-eval-en-us
 ./pvepack media download win11-ltsc2024-eval-en-us
+./pvepack media download win-server-2016-eval-en-us
+./pvepack media download win-server-2019-eval-en-us
 ./pvepack media download win-server-2025-eval-en-us
 ./pvepack media download debian-13.7-amd64-dvd-1
 ./pvepack media download --asset virtio-win        # → ISO store
@@ -158,8 +162,8 @@ already has `ipconfig0 ip=dhcp` and a Cloud-Init drive.
 
 - Windows 11 24H2 still shows the OOBE "Who's going to use this device?" page;
   complete it once. The Administrator password from Cloud-Init works.
-- Server 2025 is installation-only: no Cloud-Init drive; set the Administrator
-  password in the OOBE.
+- The Server templates (2016, 2019, 2025) are installation-only: no Cloud-Init
+  drive; set the Administrator password in the OOBE.
 - Clones have no WinRM listener and no build account; use the PVE console or
   enable RDP yourself.
 

@@ -2,6 +2,6 @@
 # Update file_name/url when Microsoft publishes a new build.
 id: win10-ltsc2021-eval-en-us
 release: windows-10-ltsc2021
-file_name: 19044.1288.211006-0501.21h2_release_svc_refresh_CLIENT_LTSC_EVAL_x64FRE_en-us.iso
+file_name: WINDOWS_10_LTSC2021_19044.1288_EVAL_X64.ISO
 url: https://software-download.microsoft.com/download/db/444969d5-f34g-4e03-ac9d-1f9786c69161/19044.1288.211006-0501.21h2_release_svc_refresh_CLIENT_LTSC_EVAL_x64FRE_en-us.iso
 evaluation_only: true
